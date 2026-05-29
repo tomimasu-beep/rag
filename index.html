@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Assistant Demo</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Hiragino Kaku Gothic ProN', 'Meiryo', sans-serif; background: #F4F6FA; color: #1A2332; height: 100vh; display: flex; overflow: hidden; font-size: 13px; }
+
+:root {
+  --brand-primary: #1B4F8A;
+  --brand-primary-dark: #143D6E;
+  --brand-accent: #F5A623;
+  --brand-secondary: #7B3F9E;
+  --sidebar-bg: #0F2744;
+  --sidebar-border: #1E3A5F;
+}
+
+#sb { width: 220px; background: var(--sidebar-bg); display: flex; flex-direction: column; height: 100vh; flex-shrink: 0; }
+.sb-logo { padding: 14px 16px; border-bottom: 1px solid var(--sidebar-border); display: flex; align-items: center; gap: 8px; }
+.sb-logo-icon { width: 32px; height: 32px; background: var(--brand-accent); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+.sb-logo-t { font-size: 12px; font-weight: 700; color: #fff; }
+.sb-logo-s { font-size: 10px; color: #7A9BC0; }
+.sb-sec { padding: 12px 16px 4px; font-size: 10px; font-weight: 700; color: var(--brand-accent); letter-spacing: 0.8px; }
+.nav { display: flex; align-items: center; gap: 8px; padding: 9px 16px; cursor: pointer; color: #B8CCE4; font-size: 12px; border-left: 3px solid transparent; }
+.nav:hover { background: rgba(255,255,255,0.06); color: #fff; }
+.nav.on { background: rgba(245,166,35,0.15); color: var(--brand-accent); border-left-color: var(--brand-accent); }
+.nav-badge { margin-left: auto; font-size: 10px; background: rgba(245,166,35,0.2); color: var(--brand-accent); padding: 1px 6px; border-radius: 4px; }
+.sb-div { border-top: 1px solid var(--sidebar-border); margin: 6px 0; }
+.sb-foot { margin-top: auto; padding: 12px 16px; border-top: 1px solid var(--sidebar-border); display: flex; align-items: center; gap: 8px; }
+.av { width: 28px; height: 28px; border-radius: 50%; background: #1B4F8A; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: #fff; flex-shrink: 0; }
+.sb-fn { font-size: 11px; color: #fff; font-weight: 700; }
+.sb-fd { font-size: 10px; color: #7A9BC0; }
+
+#main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+.pg { display: none; flex-direction: column; height: 100%; overflow: hidden; }
+.pg.on { display: flex; }
+
+.ph { background: #fff; border-bottom: 1px solid #E2E8F0; padding: 12px 24px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+.ph-t { font-size: 14px; font-weight: 700; }
+.ph-s { font-size: 11px; color: #6B7F96; margin-top: 2px; }
+.bdg { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 20px; font-size: 10px; font-weight: 700; }
+.bdg-b { background: #E8F0FB; color: #1B4F8A; }
+.bdg-g { background: #E8F5E9; color: #2E7D32; }
+.bdg-p { background: #F3E5F5; color: #7B3F9E; }
+
+.home-body { flex: 1; overflow-y: auto; padding: 20px 24px; }
+.welcome { background: var(--sidebar-bg); border-radius: 12px; padding: 20px; color: #fff; margin-bottom: 16px; }
+.welcome-badge { display: inline-block; background: rgba(245,166,35,0.2); border: 1px solid rgba(245,166,35,0.35); color: var(--brand-accent); padding: 2px 10px; border-radius: 20px; font-size: 10px; margin-bottom: 10px; }
+.welcome-t { font-size: 18px; font-weight: 700; margin-bottom: 6px; }
+.welcome-s { font-size: 12px; color: rgba(255,255,255,0.7); line-height: 1.6; }
+.welcome-tags { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+.welcome-tag { background: rgba(255,255,255,0.1); color: rgba(255,255,255,0.85); padding: 3px 10px; border-radius: 20px; font-size: 10px; }
+.stats { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; margin-bottom: 16px; }
+.stat { background: #fff; border: 1px solid #E2E8F0; border-radius: 8px; padding: 12px; text-align: center; }
+.stat-n { font-size: 22px; font-weight: 700; color: var(--brand-primary); line-height: 1; }
+.stat-l { font-size: 10px; color: #6B7F96; margin-top: 3px; }
+.cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.card { background: #fff; border: 1px solid #E2E8F0; border-radius: 12px; padding: 16px; cursor: pointer; transition: all 0.15s; }
+.card:hover { border-color: var(--brand-primary); box-shadow: 0 2px 8px rgba(27,79,138,0.1); }
+.card-ph { font-size: 10px; font-weight: 700; color: #6B7F96; margin-bottom: 8px; }
+.card-ph.p1 { color: var(--brand-primary); } .card-ph.p2 { color: var(--brand-secondary); }
+.card-ico { width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 20px; margin-bottom: 10px; }
+.card-ico.bl { background: #E8F0FB; } .card-ico.gr { background: #E8F5E9; } .card-ico.pu { background: #F3E5F5; } .card-ico.gy { background: #F4F6FA; }
+.card-t { font-size: 13px; font-weight: 700; margin-bottom: 4px; }
+.card-d { font-size: 11px; color: #6B7F96; line-height: 1.5; margin-bottom: 10px; }
+.card-btn { display: inline-flex; align-items: center; gap: 4px; padding: 5px 12px; border-radius: 6px; border: none; font-size: 11px; font-weight: 700; cursor: pointer; font-family: inherit; }
+.card-btn.pr { background: var(--brand-primary); color: #fff; } .card-btn.pp { background: var(--brand-secondary); color: #fff; } .card-btn.gy { background: #888; color: #fff; opacity: 0.5; cursor: default; }
+
+.chat-hd { background: #fff; border-bottom: 1px solid #E2E8F0; padding: 10px 20px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+.chat-msgs { flex: 1; overflow-y: auto; padding: 16px 24px; display: flex; flex-direction: column; gap: 12px; background: #F4F6FA; }
+.chat-welcome { display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 1; text-align: center; padding: 24px; }
+.chat-welcome-icon { font-size: 40px; opacity: 0.3; margin-bottom: 10px; }
+.chat-welcome-t { font-size: 14px; font-weight: 700; margin-bottom: 6px; }
+.chat-welcome-s { font-size: 12px; color: #6B7F96; line-height: 1.6; margin-bottom: 14px; }
+.suggs { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; max-width: 500px; }
+.sugg { background: #fff; border: 1px solid #E2E8F0; border-radius: 20px; padding: 6px 14px; font-size: 11px; cursor: pointer; color: #1A2332; font-family: inherit; }
+.sugg:hover { border-color: var(--brand-primary); background: #E8F0FB; color: var(--brand-primary); }
+.mrow { display: flex; gap: 8px; max-width: 720px; width: 100%; }
+.mrow.u { flex-direction: row-reverse; margin-left: auto; }
+.mav { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; flex-shrink: 0; }
+.mav.ai { background: var(--brand-primary); color: #fff; } .mav.u { background: #3A5A8C; color: #fff; }
+.mb { padding: 10px 14px; border-radius: 10px; font-size: 12px; line-height: 1.7; max-width: 640px; }
+.mb.ai { background: #fff; border: 1px solid #E2E8F0; border-radius: 2px 10px 10px 10px; }
+.mb.u { background: var(--brand-primary); color: #fff; border-radius: 10px 2px 10px 10px; }
+.mb .ref { margin-top: 8px; padding-top: 6px; border-top: 1px solid #E2E8F0; font-size: 10px; color: #6B7F96; }
+.mb .ref-it { display: inline-flex; background: #E8F0FB; color: var(--brand-primary); padding: 1px 6px; border-radius: 3px; font-size: 10px; }
+.typing { display: flex; gap: 4px; align-items: center; padding: 6px 0; }
+.dot { width: 6px; height: 6px; background: var(--brand-primary); border-radius: 50%; animation: bounce 1.2s infinite; opacity: 0.5; }
+.dot:nth-child(2) { animation-delay: .2s; } .dot:nth-child(3) { animation-delay: .4s; }
+@keyframes bounce { 0%,60%,100%{transform:translateY(0)} 30%{transform:translateY(-5px)} }
+.chat-ft { background: #fff; border-top: 1px solid #E2E8F0; padding: 12px 24px; flex-shrink: 0; }
+.chat-row { display: flex; gap: 8px; align-items: flex-end; }
+.chat-in { flex: 1; border: 1px solid #E2E8F0; border-radius: 8px; padding: 8px 12px; font-size: 12px; resize: none; outline: none; font-family: inherit; min-height: 38px; max-height: 100px; }
+.chat-in:focus { border-color: var(--brand-primary); }
+.send-btn { width: 38px; height: 38px; background: var(--brand-primary); border: none; border-radius: 8px; color: #fff; font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.send-btn:hover { background: var(--brand-primary-dark); } .send-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.chat-hint { font-size: 10px; color: #6B7F96; text-align: center; margin-top: 6px; }
+
+.apply-body { flex: 1; overflow-y: auto; padding: 16px 24px; }
+.apply-tabs { display: flex; gap: 3px; background: #F4F6FA; border: 1px solid #E2E8F0; border-radius: 8px; padding: 3px; margin-bottom: 14px; }
+.atab { flex: 1; padding: 7px 8px; border-radius: 6px; border: none; background: none; font-size: 11px; font-weight: 700; color: #6B7F96; cursor: pointer; font-family: inherit; text-align: center; }
+.atab.on { background: #fff; color: var(--brand-primary); box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+.atc { display: none; } .atc.on { display: block; }
+.achat { background: #fff; border: 1px solid #E2E8F0; border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; height: 400px; }
+.achat-hd { color: #fff; padding: 10px 16px; display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.achat-ico { width: 28px; height: 28px; background: rgba(255,255,255,0.2); border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 14px; }
+.achat-t { font-size: 12px; font-weight: 700; } .achat-s { font-size: 10px; color: rgba(255,255,255,0.7); }
+.amsgs { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; background: #F8FAFD; }
+.amrow { display: flex; gap: 6px; }
+.amrow.u { flex-direction: row-reverse; }
+.amav { width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 700; flex-shrink: 0; color: #fff; }
+.amb { padding: 8px 12px; border-radius: 8px; font-size: 12px; line-height: 1.6; max-width: 85%; }
+.amb.ai { background: #fff; border: 1px solid #E2E8F0; border-radius: 2px 8px 8px 8px; }
+.amb.u { background: var(--brand-primary); color: #fff; border-radius: 8px 2px 8px 8px; }
+.conf-box { background: #F0F7FF; border: 1px solid #B3D4F5; border-radius: 6px; padding: 10px; margin-top: 6px; font-size: 11px; }
+.conf-box table { width: 100%; border-collapse: collapse; }
+.conf-box td { padding: 3px 6px; }
+.conf-box td:first-child { color: #6B7F96; width: 70px; }
+.conf-box td:last-child { font-weight: 700; }
+.conf-btns { display: flex; gap: 6px; margin-top: 8px; }
+.abtn { padding: 5px 12px; border-radius: 5px; border: none; font-size: 11px; font-weight: 700; cursor: pointer; font-family: inherit; }
+.abtn-p { background: var(--brand-primary); color: #fff; } .abtn-o { background: #fff; color: #6B7F96; border: 1px solid #E2E8F0; }
+.ok-box { background: #E8F5E9; border: 1px solid #A5D6A7; border-radius: 6px; padding: 10px; margin-top: 6px; font-size: 11px; color: #2E7D32; }
+.ok-t { font-weight: 700; font-size: 12px; margin-bottom: 3px; }
+.aft { border-top: 1px solid #E2E8F0; padding: 8px 12px; display: flex; gap: 6px; flex-shrink: 0; background: #fff; }
+.ain { flex: 1; border: 1px solid #E2E8F0; border-radius: 6px; padding: 7px 10px; font-size: 12px; outline: none; font-family: inherit; }
+.ain:focus { border-color: var(--brand-primary); }
+.asend { width: 32px; height: 32px; border: none; border-radius: 6px; color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 14px; }
+
+.sales-body { flex: 1; overflow-y: auto; padding: 16px 24px; }
+.stabs { display: flex; gap: 3px; background: #F4F6FA; border: 1px solid #E2E8F0; border-radius: 8px; padding: 3px; margin-bottom: 14px; }
+.stab { flex: 1; padding: 7px 6px; border-radius: 6px; border: none; background: none; font-size: 11px; font-weight: 700; color: #6B7F96; cursor: pointer; font-family: inherit; text-align: center; }
+.stab.on { background: #fff; color: var(--brand-secondary); box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+.stc { display: none; } .stc.on { display: block; }
+.sales-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.sform { background: #fff; border: 1px solid #E2E8F0; border-radius: 12px; overflow: hidden; }
+.sform-hd { background: var(--brand-secondary); color: #fff; padding: 10px 16px; display: flex; align-items: center; gap: 8px; }
+.sform-ico { width: 28px; height: 28px; background: rgba(255,255,255,0.2); border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 14px; }
+.sform-t { font-size: 12px; font-weight: 700; } .sform-s { font-size: 10px; color: rgba(255,255,255,0.7); }
+.sform-bd { padding: 14px; }
+.fg { margin-bottom: 10px; }
+.fl { font-size: 11px; font-weight: 700; margin-bottom: 4px; }
+.fl .req { color: #E53935; }
+.fi, .fs, .fta { width: 100%; padding: 7px 10px; border: 1px solid #E2E8F0; border-radius: 6px; font-size: 12px; color: #1A2332; background: #fff; outline: none; font-family: inherit; }
+.fi:focus, .fs:focus, .fta:focus { border-color: var(--brand-secondary); }
+.fta { resize: vertical; min-height: 70px; }
+.frow { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.gen-btn { width: 100%; padding: 9px; background: var(--brand-secondary); color: #fff; border: none; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer; font-family: inherit; display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 2px; }
+.gen-btn:hover { opacity: 0.88; }
+.sresult { background: #fff; border: 1px solid #E2E8F0; border-radius: 12px; overflow: hidden; }
+.sresult-hd { background: #F3E5F5; border-bottom: 1px solid #E1BEE7; padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; }
+.sresult-t { font-size: 12px; font-weight: 700; color: var(--brand-secondary); }
+.sresult-acts { display: flex; gap: 5px; }
+.sresult-btn { padding: 4px 10px; border-radius: 5px; border: 1px solid #CE93D8; background: #fff; font-size: 10px; color: var(--brand-secondary); cursor: pointer; font-family: inherit; font-weight: 700; }
+.sresult-btn:hover { background: #F3E5F5; }
+.sresult-bd { padding: 14px; font-size: 11px; line-height: 1.8; color: #1A2332; white-space: pre-wrap; max-height: 320px; overflow-y: auto; }
+.sempty { border: 2px dashed #E2E8F0; border-radius: 12px; padding: 30px; text-align: center; color: #6B7F96; min-height: 280px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
+.sempty-icon { font-size: 32px; opacity: 0.3; }
+.sempty-t { font-size: 13px; font-weight: 700; color: #1A2332; }
+.spin-wrap { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 40px; color: #6B7F96; font-size: 12px; }
+.spin { width: 16px; height: 16px; border: 2px solid #E1BEE7; border-top-color: var(--brand-secondary); border-radius: 50%; animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.talk-card { background: #fff; border: 1px solid #E2E8F0; border-radius: 8px; padding: 14px; margin-bottom: 10px; }
+.talk-hd { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.talk-type { font-size: 10px; font-weight: 700; background: #F3E5F5; color: var(--brand-secondary); padding: 2px 8px; border-radius: 20px; }
+.talk-sit { font-size: 12px; font-weight: 700; }
+.talk-body { font-size: 12px; line-height: 1.7; background: #F8F9FA; border-radius: 6px; padding: 10px; border-left: 3px solid var(--brand-secondary); }
+.skill-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-bottom: 14px; }
+.skill-card { background: #fff; border: 1px solid #E2E8F0; border-radius: 8px; padding: 12px; text-align: center; }
+.skill-name { font-size: 11px; font-weight: 700; margin-bottom: 6px; }
+.bar-wrap { background: #F0F0F0; border-radius: 3px; height: 5px; margin-bottom: 3px; }
+.bar { height: 5px; border-radius: 3px; background: var(--brand-secondary); }
+.bar-score { font-size: 10px; color: #6B7F96; }
+.sec-t { font-size: 11px; font-weight: 700; color: #6B7F96; margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+.sec-t::after { content: ''; flex: 1; height: 1px; background: #E2E8F0; }
+
+.know-body { flex: 1; overflow-y: auto; padding: 16px 24px; }
+.kstats { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-bottom: 14px; }
+.kstat { background: #fff; border: 1px solid #E2E8F0; border-radius: 8px; padding: 12px; display: flex; align-items: center; gap: 10px; }
+.kstat-icon { font-size: 24px; }
+.kstat-n { font-size: 20px; font-weight: 700; color: var(--brand-primary); }
+.kstat-l { font-size: 10px; color: #6B7F96; }
+.sync-btn { padding: 6px 14px; background: var(--brand-primary); color: #fff; border: none; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; font-family: inherit; }
+.sync-btn:hover { background: var(--brand-primary-dark); }
+.doc { background: #fff; border: 1px solid #E2E8F0; border-radius: 8px; padding: 12px 14px; display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.doc:hover { border-color: var(--brand-primary); }
+.doc-icon { font-size: 24px; flex-shrink: 0; }
+.doc-info { flex: 1; min-width: 0; }
+.doc-n { font-size: 12px; font-weight: 700; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.doc-m { font-size: 10px; color: #6B7F96; display: flex; gap: 10px; }
+.doc-tags { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px; }
+.doc-tag { background: #E8F0FB; color: var(--brand-primary); padding: 1px 6px; border-radius: 3px; font-size: 10px; font-weight: 700; }
+.doc-acts { display: flex; gap: 5px; flex-shrink: 0; }
+.dbtn { padding: 4px 10px; border-radius: 5px; border: 1px solid #E2E8F0; background: #fff; font-size: 10px; cursor: pointer; color: #6B7F96; font-family: inherit; }
+.dbtn:hover { border-color: var(--brand-primary); color: var(--brand-primary); }
+.up-area { border: 2px dashed #E2E8F0; border-radius: 8px; padding: 24px; text-align: center; color: #6B7F96; cursor: pointer; margin-bottom: 14px; }
+.up-area:hover { border-color: var(--brand-primary); color: var(--brand-primary); background: #E8F0FB; }
+.up-icon { font-size: 28px; margin-bottom: 6px; }
+.up-t { font-size: 12px; font-weight: 700; }
+.up-s { font-size: 10px; margin-top: 2px; }
+
+#toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(10px); background: #323232; color: #fff; padding: 8px 16px; border-radius: 6px; font-size: 12px; opacity: 0; transition: all 0.25s; z-index: 9999; pointer-events: none; }
+#toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+.fb-wrap { display: flex; align-items: center; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+.fb-label { font-size: 10px; color: #6B7F96; }
+.fb-btn { display: inline-flex; align-items: center; gap: 3px; padding: 3px 10px; border-radius: 20px; border: 1px solid #E2E8F0; background: #fff; font-size: 11px; cursor: pointer; color: #6B7F96; transition: all 0.15s; font-family: inherit; }
+.fb-btn:hover { border-color: var(--brand-primary); color: var(--brand-primary); }
+.fb-btn.good.on { background: #E8F5E9; border-color: #4CAF50; color: #2E7D32; }
+.fb-btn.bad.on  { background: #FFEBEE; border-color: #E53935; color: #C62828; }
+.fb-btn.locked  { opacity: 0.5; cursor: default; pointer-events: none; }
+
+.fb-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 2000; align-items: center; justify-content: center; }
+.fb-overlay.on { display: flex; }
+.fb-modal { background: #fff; border-radius: 12px; padding: 28px; width: 420px; max-width: 95vw; box-shadow: 0 8px 32px rgba(0,0,0,0.18); }
+.fb-modal-title { font-size: 15px; font-weight: 700; margin-bottom: 6px; }
+.fb-modal-sub { font-size: 12px; color: #6B7F96; margin-bottom: 16px; line-height: 1.6; }
+.fb-reasons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+.fb-r { padding: 8px 10px; border-radius: 6px; border: 1px solid #E2E8F0; background: #fff; font-size: 12px; cursor: pointer; text-align: left; color: #1A2332; font-family: inherit; transition: all 0.15s; }
+.fb-r:hover { border-color: #E53935; background: #FFEBEE; color: #C62828; }
+.fb-r.on { border-color: #E53935; background: #FFEBEE; color: #C62828; font-weight: 700; }
+.fb-clabel { font-size: 12px; font-weight: 700; margin-bottom: 6px; }
+.fb-cin { width: 100%; padding: 8px 12px; border: 1px solid #E2E8F0; border-radius: 6px; font-size: 12px; resize: none; outline: none; font-family: inherit; min-height: 70px; transition: border 0.2s; }
+.fb-cin:focus { border-color: #E53935; }
+.fb-mfoot { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+.fb-cancel { padding: 7px 18px; border-radius: 6px; border: 1px solid #E2E8F0; background: #fff; font-size: 13px; cursor: pointer; color: #6B7F96; font-family: inherit; }
+.fb-submit { padding: 7px 18px; border-radius: 6px; border: none; background: #E53935; color: #fff; font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit; }
+.fb-submit:disabled { opacity: 0.4; cursor: not-allowed; }
+.fb-submit:hover:not(:disabled) { background: #C62828; }
+</style>
+</head>
+<body>
+
+<div id="sb">
+  <div class="sb-logo">
+    <div class="sb-logo-icon">🏢</div>
+    <div><div class="sb-logo-t" id="js-app-title">社内AI</div><div class="sb-logo-s">AWS Bedrock</div></div>
+  </div>
+  <div class="sb-sec" id="js-phase1-label">フェーズ1 人事労務</div>
+  <div class="nav on" onclick="showPg('home',this)">🏠 ホーム</div>
+  <div class="nav" onclick="showPg('chat',this)">💬 社内問い合わせチャット</div>
+  <div class="nav" onclick="showPg('apply',this)">📋 申請サポート</div>
+  <div class="sb-div"></div>
+  <div class="sb-sec" id="js-phase2-label">フェーズ2 営業支援</div>
+  <div class="nav" onclick="showPg('sales',this)">📊 営業アシスタント <span class="nav-badge">NEW</span></div>
+  <div class="sb-div"></div>
+  <div class="sb-sec">管理</div>
+  <div class="nav" onclick="showPg('know',this)">📚 ナレッジ管理</div>
+  <div style="padding:8px 16px;">
+    <button onclick="resetAll()" style="width:100%;padding:7px;background:rgba(255,255,255,0.08);color:#B8CCE4;border:1px solid #1E3A5F;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit;">🔄 デモリセット</button>
+  </div>
+  <div class="sb-foot">
+    <div class="av" id="js-user-av">富</div>
+    <div><div class="sb-fn" id="js-user-name">冨増 諒佑</div><div class="sb-fd" id="js-user-dept">営業部</div></div>
+  </div>
+</div>
+
+<div id="main">
+
+  <!-- HOME -->
+  <div class="pg on" id="pg-home">
+    <div class="home-body">
+      <div class="welcome">
+        <div class="welcome-badge">🔒 AWS Bedrock × <span class="js-partner">Japan AI</span></div>
+        <div class="welcome-t"><span class="js-app-name">クラブネッツAI</span> Assistant</div>
+        <div class="welcome-s"><span class="js-company">株式会社クラブネッツ</span>専用AIアシスタント。社内規程を参照し、各種申請をチャットで完結。社外秘情報をAWS閉域環境で安全に扱います。</div>
+        <div class="welcome-tags">
+          <span class="welcome-tag">🔒 閉域環境</span>
+          <span class="welcome-tag">📋 社内規程参照</span>
+          <span class="welcome-tag">💰 <span class="js-system-a">経費精算システム</span>連携</span>
+          <span class="welcome-tag">📅 <span class="js-system-b">勤怠管理システム</span>連携</span>
+        </div>
+      </div>
+      <div class="stats">
+        <div class="stat"><div class="stat-n">247</div><div class="stat-l">今月の対応件数</div></div>
+        <div class="stat"><div class="stat-n">94%</div><div class="stat-l">自己解決率</div></div>
+        <div class="stat"><div class="stat-n">38</div><div class="stat-l">申請サポート件数</div></div>
+        <div class="stat"><div class="stat-n">12h</div><div class="stat-l">人事削減工数/月</div></div>
+      </div>
+      <div class="cards">
+        <div class="card" onclick="showPg('chat',null)">
+          <div class="card-ph p1">フェーズ1 → 人事労務</div>
+          <div class="card-ico bl">💬</div>
+          <div class="card-t">社内問い合わせチャット</div>
+          <div class="card-d">就業規則・規程・申請手順をAIが即答。根拠となる規程の条文も提示します。</div>
+          <button class="card-btn pr">試す →</button>
+        </div>
+        <div class="card" onclick="showPg('apply',null)">
+          <div class="card-ph p1">フェーズ1 → システム連携</div>
+          <div class="card-ico gr">📋</div>
+          <div class="card-t">申請サポート</div>
+          <div class="card-d"><span class="js-system-a">経費精算システム</span>・<span class="js-system-b">勤怠管理システム</span>とAPI連携。チャットで経費・休暇申請を完結します。</div>
+          <button class="card-btn pr">試す →</button>
+        </div>
+        <div class="card" onclick="showPg('sales',null)">
+          <div class="card-ph p2">フェーズ2 → 営業支援</div>
+          <div class="card-ico pu">📊</div>
+          <div class="card-t">営業アシスタント</div>
+          <div class="card-d">商談メモから提案書・メール・報告書を自動作成。取引先別トークを提示。</div>
+          <button class="card-btn pp">試す →</button>
+        </div>
+        <div class="card" onclick="showPg('know',null)">
+          <div class="card-ph">管理</div>
+          <div class="card-ico gy">📚</div>
+          <div class="card-t">ナレッジ管理</div>
+          <div class="card-d">規程・マニュアルを登録。S3に格納しRAGに自動反映されます。</div>
+          <button class="card-btn gy">管理画面 →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHAT -->
+  <div class="pg" id="pg-chat">
+    <div class="chat-hd">
+      <div style="display:flex;align-items:center;gap:10px">
+        <span style="font-size:14px;font-weight:700">💬 社内問い合わせチャット</span>
+        <span class="bdg bdg-b">社内規程参照</span>
+      </div>
+      <select style="font-size:11px;padding:4px 8px;border:1px solid #E2E8F0;border-radius:6px;background:#fff">
+        <option>Claude Sonnet 4.6</option><option>Claude Haiku 4.5</option>
+      </select>
+    </div>
+    <div class="chat-msgs" id="chat-msgs">
+      <div class="chat-welcome" id="chat-wel">
+        <div class="chat-welcome-icon">🧠</div>
+        <div class="chat-welcome-t">何でもお聞きください</div>
+        <div class="chat-welcome-s">就業規則・各種規程・申請手順など、社内のルールについてお答えします。<br>回答には参照した規程の条文も提示します。</div>
+        <div class="suggs">
+          <button class="sugg" onclick="cs('有給休暇の申請方法を教えてください')">有給休暇の申請方法</button>
+          <button class="sugg" onclick="cs('産休中の給与はどうなりますか？')">産休中の給与</button>
+          <button class="sugg" onclick="cs('慶弔見舞金の申請手順と金額を教えてください')">慶弔見舞金について</button>
+          <button class="sugg" onclick="cs('残業代の計算方法を教えてください')">残業代の計算</button>
+          <button class="sugg" onclick="cs('テレワーク時の経費申請はどうすればいいですか？')">テレワーク経費申請</button>
+        </div>
+      </div>
+    </div>
+    <div class="chat-ft">
+      <div class="chat-row">
+        <textarea class="chat-in" id="chat-in" placeholder="規程や手続きについて質問してください..." rows="1"
+          onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sc()}"
+          oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,100)+'px'"></textarea>
+        <button class="send-btn" id="chat-send" onclick="sc()">➤</button>
+      </div>
+      <div class="chat-hint">🔒 AWS閉域環境で処理 → 社外に情報は出ません</div>
+    </div>
+  </div>
+
+  <!-- APPLY -->
+  <div class="pg" id="pg-apply">
+    <div class="ph">
+      <div><div class="ph-t">📋 申請サポート</div><div class="ph-s" id="js-apply-sub">経費精算・勤怠管理とAPI連携 → チャットから直接申請できます</div></div>
+      <span class="bdg bdg-g">🔗 システム連携中</span>
+    </div>
+    <div class="apply-body">
+      <div class="apply-tabs">
+        <button class="atab on" onclick="sat('expense',this)">💴 経費申請</button>
+        <button class="atab" onclick="sat('leave',this)">📅 休暇申請</button>
+        <button class="atab" onclick="sat('inquiry',this)">❓ 給与・労働照会</button>
+      </div>
+      <div class="atc on" id="atc-expense">
+        <div class="achat">
+          <div class="achat-hd" style="background:var(--brand-primary)">
+            <div class="achat-ico">💴</div>
+            <div><div class="achat-t">経費申請 → <span class="js-system-a">経費精算システム</span>連携</div><div class="achat-s">会話形式で申請を完結します</div></div>
+          </div>
+          <div class="amsgs" id="exp-msgs"></div>
+          <div class="aft">
+            <input class="ain" id="exp-in" placeholder="例：5,500円、交通費、5月21日" onkeydown="if(event.key==='Enter')se()">
+            <button class="asend" style="background:var(--brand-primary)" onclick="se()">➤</button>
+          </div>
+        </div>
+      </div>
+      <div class="atc" id="atc-leave">
+        <div class="achat">
+          <div class="achat-hd" style="background:#2E7D32">
+            <div class="achat-ico">📅</div>
+            <div><div class="achat-t">休暇申請 → <span class="js-system-b">勤怠管理システム</span>連携</div><div class="achat-s">残日数確認から申請まで一度の会話で完了</div></div>
+          </div>
+          <div class="amsgs" id="lv-msgs"></div>
+          <div class="aft">
+            <input class="ain" id="lv-in" placeholder="例：来週火曜日（5月27日）" onkeydown="if(event.key==='Enter')sl()">
+            <button class="asend" style="background:#2E7D32" onclick="sl()">➤</button>
+          </div>
+        </div>
+      </div>
+      <div class="atc" id="atc-inquiry">
+        <div class="achat">
+          <div class="achat-hd" style="background:#5C2D8A">
+            <div class="achat-ico">❓</div>
+            <div><div class="achat-t">給与・労働照会</div><div class="achat-s">社内規程をもとに給与・休暇・労働の質問にお答えします</div></div>
+          </div>
+          <div class="amsgs" id="inq-msgs">
+            <div class="amrow">
+              <div class="amav" style="background:#5C2D8A">AI</div>
+              <div class="amb ai">給与・休暇・労働に関するご質問にお答えします。<br>知りたいことを入力してください。<br><br><span style="font-size:10px;color:#6B7F96">よくある質問 → 産休中の給与 / 時間外手当の計算 / 産前産後休業</span></div>
+            </div>
+          </div>
+          <div class="aft">
+            <input class="ain" id="inq-in" placeholder="例：産休中の給与はどうなりますか？" onkeydown="if(event.key==='Enter')si()">
+            <button class="asend" style="background:#5C2D8A" onclick="si()">➤</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SALES -->
+  <div class="pg" id="pg-sales">
+    <div class="ph">
+      <div><div class="ph-t">📊 営業アシスタント</div><div class="ph-s">商談メモ・取引先情報を入力するだけで提案書・メール・報告書を作成します</div></div>
+      <span class="bdg bdg-p" id="js-phase2-bdg">フェーズ2</span>
+    </div>
+    <div class="sales-body">
+      <div class="stabs">
+        <button class="stab on" onclick="sst('proposal',this)">📄 提案書作成</button>
+        <button class="stab" onclick="sst('email',this)">📧 メール下書き</button>
+        <button class="stab" onclick="sst('report',this)">📈 週次報告書</button>
+        <button class="stab" onclick="sst('skill',this)">🎯 営業スキル支援</button>
+      </div>
+
+      <div class="stc on" id="stc-proposal">
+        <div class="sales-grid">
+          <div class="sform">
+            <div class="sform-hd"><div class="sform-ico">📄</div><div><div class="sform-t">提案書ドラフト作成</div><div class="sform-s">取引先情報を入力して作成</div></div></div>
+            <div class="sform-bd">
+              <div class="frow">
+                <div class="fg"><div class="fl">取引先名 <span class="req">*</span></div><input class="fi" id="p-cl" placeholder="例：〇〇株式会社" value="ABC商事株式会社"></div>
+                <div class="fg"><div class="fl">取引先タイプ</div><select class="fs" id="p-tp"></select></div>
+              </div>
+              <div class="fg"><div class="fl">提案商品・サービス</div><select class="fs" id="p-pr"></select></div>
+              <div class="fg"><div class="fl">取引先の課題・ニーズ</div><textarea class="fta" id="p-nd" placeholder="取引先の課題やニーズを入力してください">・会員向けの福利厚生サービスを充実させたい
+・コスト削減しながら従業員満足度を上げたい
+・デジタル化・ペーパーレス化を推進したい</textarea></div>
+              <div class="fg"><div class="fl">前回商談メモ（任意）</div><textarea class="fta" id="p-mm" style="min-height:50px" placeholder="前回の商談で聞いた内容・要望など">先月の初回訪問で担当の田中部長と面談。現在の福利厚生サービスに不満あり。予算は年間500万円程度で検討中。</textarea></div>
+              <button class="gen-btn" onclick="gp()">✨ 提案書ドラフトを作成する</button>
+            </div>
+          </div>
+          <div id="p-result"><div class="sempty"><div class="sempty-icon">📄</div><div class="sempty-t">提案書ドラフトがここに表示されます</div><div>左の情報を入力して「作成する」を押してください</div></div></div>
+        </div>
+      </div>
+
+      <div class="stc" id="stc-email">
+        <div class="sales-grid">
+          <div class="sform">
+            <div class="sform-hd"><div class="sform-ico">📧</div><div><div class="sform-t">フォローメール下書き</div><div class="sform-s">商談後のメールを自動作成</div></div></div>
+            <div class="sform-bd">
+              <div class="frow">
+                <div class="fg"><div class="fl">取引先・担当者名 <span class="req">*</span></div><input class="fi" id="e-cl" placeholder="例：〇〇会社 〇〇様" value="ABC商事 田中部長"></div>
+                <div class="fg"><div class="fl">メールの目的</div><select class="fs" id="e-pu"><option>商談後のフォロー・お礼</option><option>資料・見積もりの送付</option><option>次回アポイントの打診</option><option>新製品・サービスのご案内</option></select></div>
+              </div>
+              <div class="fg"><div class="fl">商談メモ・伝えたいこと <span class="req">*</span></div><textarea class="fta" id="e-mm" placeholder="商談で確認した内容、提案したいこと、送付する資料など">本日の商談では福利厚生サービスの見直しについてご相談いただきました。弊社のクラブオフサービスの概要資料と、導入事例集を添付いたします。来週中にお見積もりもご提示できます。</textarea></div>
+              <div class="fg"><div class="fl">トーン</div><select class="fs" id="e-tn"><option>丁寧・フォーマル</option><option>親しみやすい</option><option>簡潔・ビジネスライク</option></select></div>
+              <button class="gen-btn" onclick="ge()">✨ メール下書きを作成する</button>
+            </div>
+          </div>
+          <div id="e-result"><div class="sempty"><div class="sempty-icon">📧</div><div class="sempty-t">メール下書きがここに表示されます</div><div>左の情報を入力して「作成する」を押してください</div></div></div>
+        </div>
+      </div>
+
+      <div class="stc" id="stc-report">
+        <div class="sales-grid">
+          <div class="sform">
+            <div class="sform-hd"><div class="sform-ico">📈</div><div><div class="sform-t">週次報告書作成</div><div class="sform-s">活動内容を入力するだけで作成</div></div></div>
+            <div class="sform-bd">
+              <div class="frow">
+                <div class="fg"><div class="fl">対象週</div><input class="fi" id="r-wk" type="week"></div>
+                <div class="fg"><div class="fl">担当者名</div><input class="fi" id="r-nm" placeholder="担当者名"></div>
+              </div>
+              <div class="fg"><div class="fl">今週の訪問先・商談内容 <span class="req">*</span></div><textarea class="fta" id="r-ac" placeholder="月：〇〇社（提案内容）&#10;火：〇〇社（商談状況）&#10;水：社内MTG">月：ABC商事（福利厚生サービス提案、資料送付済み）
+火：XYZ工業（新規開拓、担当者と初面談）
+水：社内営業会議、DEF物産（電話フォロー）
+木：GHI商会（見積もり提出、前向き検討中）
+金：JKL産業（契約書確認、来週締結予定）</textarea></div>
+              <div class="fg"><div class="fl">今週の受注・成果</div><textarea class="fta" id="r-rs" style="min-height:45px" placeholder="受注内容・金額・件数など">JKL産業：クラブオフ法人プラン 年間120万円 来週締結予定</textarea></div>
+              <div class="fg"><div class="fl">来週の予定</div><textarea class="fta" id="r-nx" style="min-height:45px" placeholder="来週の訪問予定・フォロー予定など">月：JKL産業 契約締結、火：ABC商事 見積もり提出、木：新規開拓2社訪問</textarea></div>
+              <button class="gen-btn" onclick="gr()">✨ 週次報告書を作成する</button>
+            </div>
+          </div>
+          <div id="r-result"><div class="sempty"><div class="sempty-icon">📈</div><div class="sempty-t">週次報告書がここに表示されます</div><div>左の情報を入力して「作成する」を押してください</div></div></div>
+        </div>
+      </div>
+
+      <div class="stc" id="stc-skill">
+        <div style="background:#fff;border:1px solid #E2E8F0;border-radius:8px;padding:14px;margin-bottom:14px">
+          <div style="font-size:13px;font-weight:700;margin-bottom:4px">🎯 取引先タイプ別トークガイド</div>
+          <div style="font-size:11px;color:#6B7F96">ブランドを持つための取引先にはこのアプローチをとってもらって、ナレッジとして蓄積・共有します。</div>
+        </div>
+        <div class="skill-grid" id="js-skill-grid"></div>
+        <div class="sec-t">取引先別トークポイント</div>
+        <div id="js-talk-cards"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- KNOW -->
+  <div class="pg" id="pg-know">
+    <div class="ph">
+      <div><div class="ph-t">📚 ナレッジ管理</div><div class="ph-s">社内規程・マニュアルの登録・管理。S3との同期でRAGに反映されます。</div></div>
+      <button class="sync-btn" onclick="toast('S3とKnowledge Baseを同期します')">🔄 S3同期</button>
+    </div>
+    <div class="know-body">
+      <div class="kstats">
+        <div class="kstat"><div class="kstat-icon">📄</div><div><div class="kstat-n">24</div><div class="kstat-l">登録ドキュメント数</div></div></div>
+        <div class="kstat"><div class="kstat-icon">✅</div><div><div class="kstat-n">24</div><div class="kstat-l">同期済み</div></div></div>
+        <div class="kstat"><div class="kstat-icon">⏳</div><div><div class="kstat-n">0</div><div class="kstat-l">同期待ち</div></div></div>
+      </div>
+      <div class="up-area" onclick="toast('ファイルを選択してください（デモ）')">
+        <div class="up-icon">☁️</div>
+        <div class="up-t">ドラッグ＆ドロップまたはクリックしてアップロード</div>
+        <div class="up-s">PDF・Word・Excel対応</div>
+      </div>
+      <div class="sec-t">登録済みドキュメント</div>
+      <div id="js-doc-list"></div>
+    </div>
+  </div>
+
+</div>
+<div id="toast"></div>
+
+<div class="fb-overlay" id="fb-overlay">
+  <div class="fb-modal">
+    <div class="fb-modal-title">🚩 回答の問題を報告する</div>
+    <div class="fb-modal-sub">問題の種類を選んでください。いただいたフィードバックはナレッジの改善に活用します。</div>
+    <div class="fb-reasons">
+      <button class="fb-r" onclick="selReason(this,'情報が古い・更新が必要')">📅 情報が古い・更新が必要</button>
+      <button class="fb-r" onclick="selReason(this,'回答が間違っている')">❌ 回答が間違っている</button>
+      <button class="fb-r" onclick="selReason(this,'質問に対して的外れ')">🎯 質問に対して的外れ</button>
+      <button class="fb-r" onclick="selReason(this,'情報が不足している')">📋 情報が不足している</button>
+      <button class="fb-r" onclick="selReason(this,'参照元が見つからない')">🔍 参照元が見つからない</button>
+      <button class="fb-r" onclick="selReason(this,'その他')">💬 その他</button>
+    </div>
+    <div class="fb-clabel">詳細・補足（任意）</div>
+    <textarea class="fb-cin" id="fb-comment" placeholder="具体的にどのような問題があったか教えてください..."></textarea>
+    <div class="fb-mfoot">
+      <button class="fb-cancel" onclick="closeFb()">キャンセル</button>
+      <button class="fb-submit" id="fb-submit" onclick="submitFb()" disabled>報告する</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+//  CONFIG設定
+// ============================================================
+var CONFIG = {
+  appName:    'クラブネッツAI',
+  company:    '株式会社クラブネッツ',
+  partner:    'Japan AI',
+  userName:   '冨増 諒佑',
+  userDept:   '営業部',
+  userAvatar: '富',
+  systemA:    '経費精算システム',
+  systemB:    '勤怠管理システム',
+  phase1:     'フェーズ1 人事労務',
+  phase2:     'フェーズ2 営業支援',
+  approver:   '上長',
+  paidLeave:  8,
+  customerTypes: [
+    '大企業・製造業',
+    '中小企業',
+    '小売・販売店',
+    '官公庁・公共機関',
+    '医療・福祉',
+    'IT・サービス業',
+  ],
+  productCategories: [
+    'クラブオフ（福利厚生サービス）',
+    'ポイントプログラム',
+    'デジタル会員証・アプリ',
+    'カスタムソリューション',
+  ],
+  skillPct: [85, 70, 92, 60, 75, 80],
+  talkCards: [
+    {
+      type: '🟢 大企業・製造業',
+      scene: '初回提案時',
+      body: '「御社のような規模の企業様には、従業員満足度向上と採用強化の両面でクラブオフが貢献できます。導入実績が豊富で、同業他社でも高い評価をいただいています。まず概要からご説明させていただけますか？」'
+    },
+    {
+      type: '💬 中小企業',
+      scene: '価格・費用対効果の説明時',
+      body: '「ご予算感は承知しました。弊社は初期費用を抑えながら効果を出せるプランをご用意しています。実際の導入事例をもとに費用対効果をご説明しますね。」'
+    },
+    {
+      type: '🏪 小売・販売店',
+      scene: '販促・販保提案時',
+      body: '「売り場展開のご提案です。需要の高まりで関連商品の回転率が向上しています。POPや販保サポートもセットでご提供できますので、ぜひご検討ください。」'
+    },
+  ],
+  documents: [
+    { icon: '📄', name: '就業規則_2026年版.pdf',       date: '2026/04/01', pages: '48p', tags: ['全社','人事'] },
+    { icon: '📄', name: '産前・育児休業規程.pdf',       date: '2026/01/15', pages: '22p', tags: ['全社','人事','労務'] },
+    { icon: '📄', name: '経費精算規程・申請マニュアル.pdf', date: '2026/03/10', pages: '16p', tags: ['全社','経理'] },
+    { icon: '📄', name: '営業マニュアル_取引先対応ガイド.pdf', date: '2026/02/20', pages: '35p', tags: ['営業部門'] },
+    { icon: '📄', name: '商品・サービスカタログ2026.pdf', date: '2026/04/15', pages: '60p', tags: ['営業部門','商品情報'] },
+  ],
+};
+// ============================================================
+
+// ---- DOM初期化 ----
+document.addEventListener('DOMContentLoaded', function() {
+  document.getElementById('js-app-title').textContent = CONFIG.appName + ' AI';
+  document.getElementById('js-user-name').textContent = CONFIG.userName;
+  document.getElementById('js-user-dept').textContent = CONFIG.userDept;
+  document.getElementById('js-user-av').textContent   = CONFIG.userAvatar;
+  document.getElementById('js-phase1-label').textContent = CONFIG.phase1;
+  document.getElementById('js-phase2-label').textContent = CONFIG.phase2;
+  document.getElementById('js-phase2-bdg').textContent   = CONFIG.phase2;
+
+  document.querySelectorAll('.js-app-name').forEach(function(el){ el.textContent = CONFIG.appName; });
+  document.querySelectorAll('.js-company').forEach(function(el){ el.textContent = CONFIG.company; });
+  document.querySelectorAll('.js-partner').forEach(function(el){ el.textContent = CONFIG.partner; });
+  document.querySelectorAll('.js-system-a').forEach(function(el){ el.textContent = CONFIG.systemA; });
+  document.querySelectorAll('.js-system-b').forEach(function(el){ el.textContent = CONFIG.systemB; });
+
+  document.getElementById('js-apply-sub').textContent =
+    CONFIG.systemA + '・' + CONFIG.systemB + 'とAPI連携 → チャットから直接申請できます';
+
+  // 経費申請チャット初期メッセージ
+  document.getElementById('exp-msgs').innerHTML =
+    '<div class="amrow"><div class="amav" style="background:var(--brand-primary)">AI</div>' +
+    '<div class="amb ai">こんにちは、' + CONFIG.userName + 'さん。経費申請をサポートします。<br>以下を教えてください。<br><br>① 申請金額<br>② 費目（交通費・接待費・消耗品など）<br>③ 利用日</div></div>';
+
+  // 休暇申請チャット初期メッセージ
+  document.getElementById('lv-msgs').innerHTML =
+    '<div class="amrow"><div class="amav" style="background:#2E7D32">AI</div>' +
+    '<div class="amb ai">' + CONFIG.userName + 'さん、休暇申請のサポートをします。<br><br>' +
+    '現在の有給残日数は <strong>' + CONFIG.paidLeave + '日</strong> です。<br>取得希望日を教えてください。</div></div>';
+
+  // 担当者名
+  document.getElementById('r-nm').value = CONFIG.userName;
+
+  // 今週の週番号
+  (function(){
+    var now = new Date();
+    var jan1 = new Date(now.getFullYear(), 0, 1);
+    var weekNum = Math.ceil(((now - jan1) / 86400000 + jan1.getDay() + 1) / 7);
+    document.getElementById('r-wk').value = now.getFullYear() + '-W' + String(weekNum).padStart(2,'0');
+  })();
+
+  // 提案書: 取引先タイプ選択肢
+  var pTp = document.getElementById('p-tp');
+  CONFIG.customerTypes.forEach(function(t){ var o=document.createElement('option'); o.textContent=t; pTp.appendChild(o); });
+
+  // 提案書: 商品カテゴリ選択肢
+  var pPr = document.getElementById('p-pr');
+  CONFIG.productCategories.forEach(function(p){ var o=document.createElement('option'); o.textContent=p; pPr.appendChild(o); });
+
+  // 営業スキル
+  var sg = document.getElementById('js-skill-grid');
+  var icons = ['🟢','🏭','🏪','🏛️','🏥','💻'];
+  CONFIG.customerTypes.forEach(function(t, i){
+    var pct = CONFIG.skillPct[i] || 70;
+    sg.innerHTML += '<div class="skill-card"><div class="skill-name">' + (icons[i]||'🟢') + ' ' + t + '</div>' +
+      '<div class="bar-wrap"><div class="bar" style="width:' + pct + '%"></div></div>' +
+      '<div class="bar-score">習熟度 ' + pct + '%</div></div>';
+  });
+
+  // トークカード
+  var tc = document.getElementById('js-talk-cards');
+  CONFIG.talkCards.forEach(function(c){
+    tc.innerHTML += '<div class="talk-card"><div class="talk-hd"><span class="talk-type">' + c.type + '</span><span class="talk-sit">' + c.scene + '</span></div>' +
+      '<div class="talk-body">' + c.body + '</div></div>';
+  });
+
+  // ナレッジドキュメント
+  var dl = document.getElementById('js-doc-list');
+  CONFIG.documents.forEach(function(d){
+    var tags = d.tags.map(function(t){ return '<span class="doc-tag">'+t+'</span>'; }).join('');
+    dl.innerHTML += '<div class="doc"><div class="doc-icon">'+d.icon+'</div>' +
+      '<div class="doc-info"><div class="doc-n">'+d.name+'</div>' +
+      '<div class="doc-m"><span>更新日：'+d.date+'</span><span>'+d.pages+'</span><span style="color:#2E7D32">✅ 同期済み</span></div>' +
+      '<div class="doc-tags">'+tags+'</div></div>' +
+      '<div class="doc-acts"><button class="dbtn" onclick="toast(\'ダウンロードします\')">DL</button>' +
+      '<button class="dbtn" onclick="toast(\'更新します\')">更新</button></div></div>';
+  });
+});
+
+// ---- ページ切り替え ----
+function showPg(id, navEl) {
+  document.querySelectorAll('.pg').forEach(function(p){ p.classList.remove('on'); });
+  document.querySelectorAll('.nav').forEach(function(n){ n.classList.remove('on'); });
+  var pg = document.getElementById('pg-' + id);
+  if (pg) pg.classList.add('on');
+  if (navEl) { navEl.classList.add('on'); }
+  else {
+    document.querySelectorAll('.nav').forEach(function(n){
+      if (n.getAttribute('onclick') && n.getAttribute('onclick').indexOf("'" + id + "'") !== -1) n.classList.add('on');
+    });
+  }
+}
+
+function toast(msg) {
+  var t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(function(){ t.classList.remove('show'); }, 2200);
+}
+
+// ---- リセット ----
+function resetAll() {
+  var chatMsgs = document.getElementById('chat-msgs');
+  chatMsgs.innerHTML = '<div class="chat-welcome" id="chat-wel"><div class="chat-welcome-icon">🧠</div><div class="chat-welcome-t">何でもお聞きください</div><div class="chat-welcome-s">就業規則・各種規程・申請手順など、社内のルールについてお答えします。<br>回答には参照した規程の条文も提示します。</div><div class="suggs"><button class="sugg" onclick="cs(\'有給休暇の申請方法を教えてください\')">有給休暇の申請方法</button><button class="sugg" onclick="cs(\'産休中の給与はどうなりますか？\')">産休中の給与</button><button class="sugg" onclick="cs(\'慶弔見舞金の申請手順と金額を教えてください\')">慶弔見舞金について</button><button class="sugg" onclick="cs(\'残業代の計算方法を教えてください\')">残業代の計算</button><button class="sugg" onclick="cs(\'テレワーク時の経費申請はどうすればいいですか？\')">テレワーク経費申請</button></div></div>';
+  document.getElementById('chat-in').value = '';
+  document.getElementById('chat-send').disabled = false;
+
+  es = 0;
+  document.getElementById('exp-msgs').innerHTML =
+    '<div class="amrow"><div class="amav" style="background:var(--brand-primary)">AI</div>' +
+    '<div class="amb ai">こんにちは、'+CONFIG.userName+'さん。経費申請をサポートします。<br>以下を教えてください。<br><br>① 申請金額<br>② 費目（交通費・接待費・消耗品など）<br>③ 利用日</div></div>';
+  document.getElementById('exp-in').value = '';
+
+  ls = 0;
+  document.getElementById('lv-msgs').innerHTML =
+    '<div class="amrow"><div class="amav" style="background:#2E7D32">AI</div>' +
+    '<div class="amb ai">'+CONFIG.userName+'さん、休暇申請のサポートをします。<br><br>現在の有給残日数は <strong>'+CONFIG.paidLeave+'日</strong> です。<br>取得希望日を教えてください。</div></div>';
+  document.getElementById('lv-in').value = '';
+
+  document.getElementById('inq-msgs').innerHTML =
+    '<div class="amrow"><div class="amav" style="background:#5C2D8A">AI</div>' +
+    '<div class="amb ai">給与・休暇・労働に関するご質問にお答えします。<br>知りたいことを入力してください。<br><br><span style="font-size:10px;color:#6B7F96">よくある質問 → 産休中の給与 / 時間外手当の計算 / 産前産後休業</span></div></div>';
+  document.getElementById('inq-in').value = '';
+
+  document.getElementById('p-result').innerHTML = '<div class="sempty"><div class="sempty-icon">📄</div><div class="sempty-t">提案書ドラフトがここに表示されます</div><div>左の情報を入力して「作成する」を押してください</div></div>';
+  document.getElementById('e-result').innerHTML = '<div class="sempty"><div class="sempty-icon">📧</div><div class="sempty-t">メール下書きがここに表示されます</div><div>左の情報を入力して「作成する」を押してください</div></div>';
+  document.getElementById('r-result').innerHTML = '<div class="sempty"><div class="sempty-icon">📈</div><div class="sempty-t">週次報告書がここに表示されます</div><div>左の情報を入力して「作成する」を押してください</div></div>';
+
+  showPg('home', null);
+  document.querySelectorAll('.nav').forEach(function(n){ n.classList.remove('on'); });
+  document.querySelectorAll('.nav')[0].classList.add('on');
+  fbMsgIndex = 0;
+  toast('デモリセットしました');
+}
+
+// ---- チャット ----
+var chatDB = {
+  '有給': ['有給休暇の申請方法についてご案内します。\n\n申請手順\n①  ' + '勤怠管理システム' + 'にログイン\n② 「休暇申請」→「有給休暇」を選択\n③ 取得希望日・理由を入力\n④ 直属の上長へ承認依頼を送信\n\n申請期限：原則として取得希望日の3営業日前まで\n残日数：勤怠管理システムのマイページからご確認いただけます。', '就業規則 第28条〜第34条'],
+  '産休': ['産前産後休業中の給与についてご案内します。\n\n産前産後休業給付金（雇用保険）\n・休業開始から180日間：給与の67%\n・181日目以降：給与の50%\n\n社会保険料\n産前産後休業中は健康保険・厚生年金が免除されます。\n\n申請はハローワークへの手続きが必要ですが、人事担当者が代行します。', '産前・育児休業規程 第3条〜第10条'],
+  '慶弔': ['慶弔見舞金の種類と申請手順をご案内します。\n\n支給額\n・本人の結婚：30,000円\n・配偶者・子の死亡：30,000円\n・父母の死亡：20,000円\n・兄弟姉妹の死亡：10,000円\n\n申請方法\n① 所定の申請書を総務課から入手\n② 証明書類（戸籍謄本等）を添付\n③ 総務課へ提出（事由発生から30日以内）', '慶弔見舞金規程 第2条〜第5条'],
+  '残業': ['残業代（時間外手当）の計算方法をご案内します。\n\n計算式\n時間外手当 ＝ 基本給 ÷ 月平均所定労働時間 × 割増率 × 時間外労働時間数\n\n割増率\n・法定内残業：25%増\n・月60時間超の残業：50%増\n・深夜残業（22時〜翌5時）：25%増\n・休日労働：35%増', '就業規則 第42条〜第46条'],
+  'テレワーク': ['テレワーク時の経費申請についてご案内します。\n\n申請できる費用\n・通信費（月額上限2,000円：実費精算）\n・消耗品費：業務用に限り実費精算\n\n申請方法\n経費精算システムから「テレワーク経費」を選択して申請してください。領収書または通信費明細の添付が必要です。', 'テレワーク勤務規程 第8条〜第10条'],
+};
+
+function getAns(q) {
+  if (q.indexOf('有給') !== -1 || q.indexOf('休暇') !== -1 || q.indexOf('休み') !== -1) return chatDB['有給'];
+  if (q.indexOf('産休') !== -1 || q.indexOf('産前') !== -1 || q.indexOf('育休') !== -1) return chatDB['産休'];
+  if (q.indexOf('慶弔') !== -1 || q.indexOf('見舞') !== -1) return chatDB['慶弔'];
+  if (q.indexOf('残業') !== -1 || q.indexOf('時間外') !== -1) return chatDB['残業'];
+  if (q.indexOf('テレワーク') !== -1 || q.indexOf('在宅') !== -1) return chatDB['テレワーク'];
+  return ['ご質問ありがとうございます。社内規程を検索しています...\n\n該当する規程が見つかりませんでした。より具体的なキーワードで再度お聞きいただくと詳細な情報をお伝えできます。\n\n例：「有給」「産休」「慶弔」「残業」「テレワーク」', null];
+}
+
+var fbMsgIndex = 0;
+
+function addChat(role, text, ref) {
+  var w = document.getElementById('chat-wel');
+  if (w) w.style.display = 'none';
+  var c = document.getElementById('chat-msgs');
+  var row = document.createElement('div');
+  row.className = 'mrow' + (role === 'u' ? ' u' : '');
+  var refHtml = ref ? '<div class="ref">📎 参照元：<span class="ref-it">' + ref + '</span></div>' : '';
+  var fbHtml = '';
+  if (role === 'ai') {
+    var idx = fbMsgIndex++;
+    fbHtml = '<div class="fb-wrap"><span class="fb-label">この回答は役に立ちましたか？</span>' +
+      '<button class="fb-btn good" id="fbg-'+idx+'" onclick="fbGood('+idx+')">👍 役に立った</button>' +
+      '<button class="fb-btn bad" id="fbb-'+idx+'" onclick="fbBad('+idx+')">🚩 問題を報告</button></div>';
+  }
+  row.innerHTML = '<div class="mav ' + role + '">' + (role==='ai'?'AI':CONFIG.userAvatar) + '</div>' +
+    '<div class="mb ' + role + '">' + text.replace(/\n/g,'<br>') + (role==='ai'?refHtml:'') + '</div>' +
+    (role==='ai'?fbHtml:'');
+  c.appendChild(row); c.scrollTop = c.scrollHeight;
+}
+
+function addTyping() {
+  var c = document.getElementById('chat-msgs');
+  var row = document.createElement('div');
+  row.className = 'mrow'; row.id = 'ty';
+  row.innerHTML = '<div class="mav ai">AI</div><div class="mb ai"><div class="typing"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div></div>';
+  c.appendChild(row); c.scrollTop = c.scrollHeight;
+}
+
+function sc() {
+  var i = document.getElementById('chat-in');
+  var q = i.value.trim(); if (!q) return;
+  i.value = ''; i.style.height = '';
+  addChat('u', q, null);
+  document.getElementById('chat-send').disabled = true;
+  addTyping();
+  setTimeout(function(){
+    var ty = document.getElementById('ty'); if (ty) ty.remove();
+    var ans = getAns(q);
+    addChat('ai', ans[0], ans[1]);
+    document.getElementById('chat-send').disabled = false;
+  }, 1100);
+}
+
+function cs(t) { document.getElementById('chat-in').value = t; sc(); }
+
+// ---- フィードバック ----
+var curFbIdx = -1, curReason = '';
+function fbGood(idx) {
+  var g = document.getElementById('fbg-'+idx), b = document.getElementById('fbb-'+idx);
+  if (!g || g.classList.contains('on')) return;
+  g.classList.add('on','locked'); b.classList.add('locked');
+  toast('👍 ありがとうございます！フィードバックを記録しました');
+}
+function fbBad(idx) {
+  curFbIdx = idx; curReason = '';
+  document.querySelectorAll('.fb-r').forEach(function(r){ r.classList.remove('on'); });
+  document.getElementById('fb-comment').value = '';
+  document.getElementById('fb-submit').disabled = true;
+  document.getElementById('fb-overlay').classList.add('on');
+}
+function selReason(btn, reason) {
+  document.querySelectorAll('.fb-r').forEach(function(r){ r.classList.remove('on'); });
+  btn.classList.add('on'); curReason = reason;
+  document.getElementById('fb-submit').disabled = false;
+}
+function closeFb() { document.getElementById('fb-overlay').classList.remove('on'); }
+function submitFb() {
+  if (!curReason) return;
+  var g = document.getElementById('fbg-'+curFbIdx), b = document.getElementById('fbb-'+curFbIdx);
+  if (b) b.classList.add('on','locked'); if (g) g.classList.add('locked');
+  closeFb(); toast('🚩 報告を受け付けました。ナレッジの改善に活用します');
+}
+document.addEventListener('click', function(e){ if (e.target===document.getElementById('fb-overlay')) closeFb(); });
+
+// ---- 申請タブ ----
+function sat(id, btn) {
+  document.querySelectorAll('.atab').forEach(function(t){ t.classList.remove('on'); });
+  document.querySelectorAll('.atc').forEach(function(c){ c.classList.remove('on'); });
+  btn.classList.add('on'); document.getElementById('atc-'+id).classList.add('on');
+}
+
+// ---- 経費申請 ----
+var es = 0;
+function addAM(cid, role, html, bg) {
+  var c = document.getElementById(cid);
+  var m = document.createElement('div');
+  m.className = 'amrow' + (role==='u'?' u':'');
+  var bgStyle = bg ? 'background:'+bg : 'background:var(--brand-primary)';
+  m.innerHTML = '<div class="amav" style="'+bgStyle+'">'+(role==='ai'?'AI':CONFIG.userAvatar)+'</div><div class="amb '+role+'">'+html+'</div>';
+  c.appendChild(m); c.scrollTop = c.scrollHeight;
+}
+
+function se() {
+  var i = document.getElementById('exp-in'); var v = i.value.trim(); if (!v) return; i.value = '';
+  addAM('exp-msgs','u',v,'');
+  setTimeout(function(){
+    if (es===0) {
+      es=1;
+      addAM('exp-msgs','ai','内容を確認します。<br><br><div class="conf-box"><table>'+
+        '<tr><td>金額</td><td>入力内容より</td></tr>'+
+        '<tr><td>費目</td><td>交通費</td></tr>'+
+        '<tr><td>申請者</td><td>'+CONFIG.userName+'</td></tr>'+
+        '<tr><td>承認者</td><td>'+CONFIG.approver+'</td></tr>'+
+        '</table><div class="conf-btns">'+
+        '<button class="abtn abtn-p" onclick="ce()">この内容で申請する</button>'+
+        '<button class="abtn abtn-o" onclick="es=0;addAM(\'exp-msgs\',\'ai\',\'修正する項目を教えてください。\',\'\')">修正する</button>'+
+        '</div></div>','var(--brand-primary)');
+    }
+  }, 800);
+}
+
+function ce() {
+  var now = new Date();
+  var seq = 'EXP-'+now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+String(now.getDate()).padStart(2,'0')+'-001';
+  setTimeout(function(){
+    addAM('exp-msgs','ai','<div class="ok-box"><div class="ok-t">✅ 申請が完了しました</div>申請番号：<strong>'+seq+'</strong><br>'+CONFIG.approver+'に承認依頼が送られました。<br>承認状況は'+CONFIG.systemA+'でご確認いただけます。</div>','var(--brand-primary)');
+    es=0; toast(CONFIG.systemA+'に申請を送信しました');
+  }, 600);
+}
+
+// ---- 休暇申請 ----
+var ls = 0;
+function sl() {
+  var i = document.getElementById('lv-in'); var v = i.value.trim(); if (!v) return; i.value='';
+  addAM('lv-msgs','u',v,'');
+  setTimeout(function(){
+    if (ls===0) {
+      ls=1;
+      addAM('lv-msgs','ai','承知しました。以下の内容で申請します。<br><br><div class="conf-box"><table>'+
+        '<tr><td>種別</td><td>有給休暇</td></tr>'+
+        '<tr><td>取得日</td><td>入力内容より</td></tr>'+
+        '<tr><td>申請者</td><td>'+CONFIG.userName+'</td></tr>'+
+        '<tr><td>承認者</td><td>'+CONFIG.approver+'</td></tr>'+
+        '<tr><td>有給残日数</td><td>'+CONFIG.paidLeave+'日 → 申請後 '+(CONFIG.paidLeave-1)+'日</td></tr>'+
+        '</table><div class="conf-btns">'+
+        '<button class="abtn abtn-p" style="background:#2E7D32" onclick="cl()">申請する</button>'+
+        '<button class="abtn abtn-o">修正する</button></div></div>','#2E7D32');
+    }
+  }, 800);
+}
+function cl() {
+  setTimeout(function(){
+    addAM('lv-msgs','ai','<div class="ok-box"><div class="ok-t">✅ 休暇申請が完了しました</div>'+CONFIG.approver+'に承認依頼が送られました。有給残日数：<strong>'+(CONFIG.paidLeave-1)+'日</strong></div>','#2E7D32');
+    ls=0; toast(CONFIG.systemB+'に申請を送信しました');
+  }, 600);
+}
+
+// ---- 給与照会 ----
+function si() {
+  var i = document.getElementById('inq-in'); var v = i.value.trim(); if (!v) return; i.value='';
+  addAM('inq-msgs','u',v,'');
+  setTimeout(function(){
+    var ans;
+    if (v.indexOf('産休')!==-1||v.indexOf('産前')!==-1||v.indexOf('育休')!==-1) {
+      ans='産前産後休業給付金についてご案内します。<br><br><strong>支給額（雇用保険）</strong><br>・休業開始〜180日：給与の <strong>67%</strong><br>・181日目以降：給与の <strong>50%</strong><br><br><strong>社会保険料</strong><br>産前産後休業中は健康保険・厚生年金が免除されます。<br><br><span style="font-size:10px;color:#6B7F96">📎 参照：産前・育児休業規程 第10条</span>';
+    } else if (v.indexOf('残業')!==-1||v.indexOf('時間外')!==-1) {
+      ans='時間外手当の計算方法をご案内します。<br><br><strong>計算式</strong><br>基本給 ÷ 月平均所定労働時間 × 割増率 × 時間外時間数<br><br><strong>割増率</strong><br>・法定内残業：25%増<br>・月60時間超：50%増<br>・深夜（22時〜翌5時）：25%増<br><br><span style="font-size:10px;color:#6B7F96">📎 参照：就業規則 第42条〜第46条</span>';
+    } else {
+      ans='ご質問ありがとうございます。社内規程から該当情報を検索します。<br><br>より具体的なキーワード（例：「産休」「残業代」「有給」）でお聞きいただくと詳細をお伝えできます。';
+    }
+    addAM('inq-msgs','ai',ans,'#5C2D8A');
+  }, 900);
+}
+
+// ---- 営業タブ ----
+function sst(id, btn) {
+  document.querySelectorAll('.stab').forEach(function(t){ t.classList.remove('on'); });
+  document.querySelectorAll('.stc').forEach(function(c){ c.classList.remove('on'); });
+  btn.classList.add('on'); document.getElementById('stc-'+id).classList.add('on');
+}
+
+// ---- 提案書生成 ----
+function gp() {
+  var cl = document.getElementById('p-cl').value.trim();
+  var tp = document.getElementById('p-tp').value;
+  var pr = document.getElementById('p-pr').value;
+  var nd = document.getElementById('p-nd').value.trim();
+  var mm = document.getElementById('p-mm').value.trim();
+  if (!cl) { toast('取引先名を入力してください'); return; }
+  var r = document.getElementById('p-result');
+  r.innerHTML = '<div class="spin-wrap"><div class="spin"></div>提案書ドラフトを生成中...</div>';
+  setTimeout(function(){
+    var today = new Date();
+    var dateStr = today.getFullYear() + '年' + (today.getMonth()+1) + '月' + today.getDate() + '日';
+    var txt = cl + ' 御中\n\n提案書\n\n' + dateStr + '\n株式会社クラブネッツ 営業部\n担当：' + CONFIG.userName + '\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n【ご提案の背景】\n\n' + (nd || '貴社のご課題・ニーズを踏まえ、最適なソリューションをご提案いたします。') + '\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n【ご提案内容】\n\n■ ' + pr + '\n\n弊社の「' + pr + '」は、' + tp + '向けに最適化されたサービスです。\n\n主な特長：\n・導入実績豊富で安心してご利用いただけます\n・コストパフォーマンスに優れた料金体系\n・専任サポートチームによる手厚いフォロー\n・柔軟なカスタマイズ対応\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n【期待される効果】\n\n・従業員満足度・エンゲージメントの向上\n・採用競争力の強化\n・管理工数の削減（ペーパーレス化）\n・コスト最適化\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n【導入事例】\n\n同業他社様での導入後、従業員満足度が平均15%向上した実績がございます。\n詳細な事例集は別途ご提供いたします。\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n【次のステップ】\n\n① 本提案書のご確認\n② ご質問・ご要望のヒアリング\n③ お見積もりのご提示\n④ 導入スケジュールの検討\n\nご不明な点がございましたら、お気軽にお問い合わせください。\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n株式会社クラブネッツ\n担当：' + CONFIG.userName + '\nTEL：03-XXXX-XXXX\nEmail：tomimasu@clubnets.jp';
+    r.innerHTML = '<div class="sresult"><div class="sresult-hd"><span class="sresult-t">📄 提案書ドラフト — ' + cl + '</span><div class="sresult-acts"><button class="sresult-btn" onclick="toast(\'クリップボードにコピーしました\')">📋 コピー</button><button class="sresult-btn" onclick="toast(\'Wordファイルをダウンロードします\')">⬇️ Word</button></div></div><div class="sresult-bd">'+txt+'</div></div>';
+  }, 1600);
+}
+
+// ---- メール生成 ----
+function ge() {
+  var cl = document.getElementById('e-cl').value.trim();
+  var pu = document.getElementById('e-pu').value;
+  var mm = document.getElementById('e-mm').value.trim();
+  var tn = document.getElementById('e-tn').value;
+  if (!cl) { toast('取引先・担当者名を入力してください'); return; }
+  if (!mm) { toast('商談メモ・伝えたいことを入力してください'); return; }
+  var r = document.getElementById('e-result');
+  r.innerHTML = '<div class="spin-wrap"><div class="spin"></div>メール下書きを生成中...</div>';
+  setTimeout(function(){
+    var txt = '件名：' + (pu === '商談後のフォロー・お礼' ? '本日はお時間をいただきありがとうございました' : pu === '資料・見積もりの送付' ? '資料のご送付について' : pu === '次回アポイントの打診' ? '次回ご面談のお願い' : '新サービスのご案内') + '\n\n' + cl + '\n\nいつもお世話になっております。\n株式会社クラブネッツ 営業部の' + CONFIG.userName + 'でございます。\n\n' + mm + '\n\nご不明な点やご要望がございましたら、お気軽にお申し付けください。\n引き続きよろしくお願いいたします。\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n株式会社クラブネッツ 営業部\n' + CONFIG.userName + '\nTEL：03-XXXX-XXXX\nEmail：tomimasu@clubnets.jp\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━';
+    r.innerHTML = '<div class="sresult"><div class="sresult-hd"><span class="sresult-t">📧 メール下書き — ' + cl + '</span><div class="sresult-acts"><button class="sresult-btn" onclick="toast(\'クリップボードにコピーしました\')">📋 コピー</button><button class="sresult-btn" onclick="toast(\'メーラーで開きます\')">✉️ 開く</button></div></div><div class="sresult-bd">'+txt+'</div></div>';
+  }, 1400);
+}
+
+// ---- 週次報告書生成 ----
+function gr() {
+  var wk = document.getElementById('r-wk').value;
+  var nm = document.getElementById('r-nm').value.trim() || CONFIG.userName;
+  var ac = document.getElementById('r-ac').value.trim();
+  var rs = document.getElementById('r-rs').value.trim();
+  var nx = document.getElementById('r-nx').value.trim();
+  if (!ac) { toast('今週の訪問先・商談内容を入力してください'); return; }
+  var r = document.getElementById('r-result');
+  r.innerHTML = '<div class="spin-wrap"><div class="spin"></div>週次報告書を生成中...</div>';
+  setTimeout(function(){
+    var txt = '【週次営業報告書】\n\n対象週：' + (wk || '今週') + '\n担当者：' + nm + '\n作成日：' + new Date().toLocaleDateString('ja-JP') + '\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n■ 今週の活動サマリー\n\n' + ac + '\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n■ 今週の受注・成果\n\n' + (rs || '（なし）') + '\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n■ 来週の予定\n\n' + (nx || '（未定）') + '\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n■ 課題・申し送り事項\n\n・引き続き新規開拓を継続\n・既存顧客のフォローアップを強化\n・提案中案件の早期クロージングを目指す\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n以上';
+    r.innerHTML = '<div class="sresult"><div class="sresult-hd"><span class="sresult-t">📈 週次報告書 — ' + nm + '</span><div class="sresult-acts"><button class="sresult-btn" onclick="toast(\'クリップボードにコピーしました\')">📋 コピー</button><button class="sresult-btn" onclick="toast(\'Wordファイルをダウンロードします\')">⬇️ Word</button></div></div><div class="sresult-bd">'+txt+'</div></div>';
+  }, 1500);
+}
+</script>
+</body>
+</html>
